@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Editor PDF</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='5' y='2' width='22' height='28' rx='3' fill='%230b6e6e'/><path d='M10 11h12M10 16h12M10 21h7' stroke='white' stroke-width='2.4'/></svg>">
+<link rel="stylesheet" href="/static/estilo.css">
+</head>
+<body>
+<header>
+  <div id="pestanas" role="tablist" aria-label="Documentos abiertos"></div>
+  <div id="barra">
+    <button id="b-abrir">Abrir</button>
+    <button id="b-guardar" class="principal" data-doc>Guardar</button>
+    <button id="b-como" data-doc>Guardar como</button>
+    <button id="b-imprimir" data-doc>Imprimir</button>
+    <span class="sep"></span>
+    <button id="b-deshacer" class="icono" title="Deshacer (Ctrl+Z)" aria-label="Deshacer"><svg viewBox="0 0 20 20"><path d="M7 4 3 8l4 4M3 8h9a5 5 0 0 1 0 10H8"/></svg></button>
+    <button id="b-rehacer" class="icono" title="Rehacer (Ctrl+Y)" aria-label="Rehacer"><svg viewBox="0 0 20 20"><path d="m13 4 4 4-4 4M17 8H8a5 5 0 0 0 0 10h4"/></svg></button>
+    <span class="sep"></span>
+    <button id="b-menos" class="icono" data-doc title="Alejar" aria-label="Alejar"><svg viewBox="0 0 20 20"><path d="M4 10h12"/></svg></button>
+    <button id="b-zoom" data-doc title="Ajustar al ancho">100 %</button>
+    <button id="b-mas" class="icono" data-doc title="Acercar" aria-label="Acercar"><svg viewBox="0 0 20 20"><path d="M4 10h12M10 4v12"/></svg></button>
+    <label id="nav">Pág. <input id="n-pagina" inputmode="numeric" aria-label="Página actual" data-doc> <span id="n-total"></span></label>
+    <span class="estira"></span>
+    <form id="f-buscar" role="search"><input id="q" type="search" placeholder="Buscar en el documento" aria-label="Buscar en el documento" data-doc></form>
+  </div>
+  <div id="opciones" hidden></div>
+</header>
+<nav id="herramientas" aria-label="Herramientas"></nav>
+<main id="visor" tabindex="-1">
+  <div id="inicio">
+    <h1>Abra un documento para empezar</h1>
+    <p>Arrastre aquí un PDF, una imagen o un archivo de Office. Todo se procesa en este equipo.</p>
+    <div class="fila">
+      <button id="i-abrir" class="principal">Abrir archivo</button>
+      <button id="i-combinar">Combinar archivos</button>
+      <button id="i-nuevo">Página en blanco</button>
+    </div>
+  </div>
+  <div id="hojas"></div>
+</main>
+<aside id="lateral" aria-label="Navegación del documento">
+  <div id="solapas" role="tablist"></div>
+  <div id="panel"></div>
+</aside>
+<div id="flotante" hidden></div>
+<div id="avisos" role="status" aria-live="polite"></div>
+<div id="ocupado" hidden><span>Procesando…</span></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

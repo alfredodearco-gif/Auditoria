@@ -1,0 +1,12 @@
+# PyMuPDF 2.0 a 2.3 desplaza el texto que queda en el renglón después de censurar.
+pymupdf>=1.28.2,<2
+pikepdf>=9
+pyhanko>=0.29
+cryptography>=43
+pdf2docx>=0.5.8
+openpyxl>=3.1
+python-pptx>=1.0
+pytesseract>=0.3.13
+pillow>=10
+fastapi>=0.115
+uvicorn>=0.30
