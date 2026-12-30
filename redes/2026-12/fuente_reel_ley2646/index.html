@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es"><head><meta charset="UTF-8"/><meta name="viewport" content="width=1080, height=1920"/>
+<script src="assets/gsap.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#072a2f}
+#root{position:relative;width:1080px;height:1920px;background:#072a2f;color:#fff;font-family:Inter,sans-serif;overflow:hidden}
+.eyebrow{position:absolute;left:120px;top:300px;font:400 30px "JetBrains Mono",monospace;letter-spacing:.06em;color:#c8f13c}
+#bar{position:absolute;left:120px;top:360px;width:660px;height:6px;background:#c8f13c;transform-origin:0 50%}
+#track{position:absolute;left:120px;top:360px;width:660px;height:6px;background:#1e4247}
+.sc{position:absolute;left:120px;top:480px;width:760px;height:690px}
+.k{font-weight:700;font-size:46px;color:#fff;line-height:1.15}
+.big{font-weight:900;font-size:205px;line-height:1.05;letter-spacing:-.05em;color:#c8f13c;white-space:nowrap}
+.d{font-weight:400;font-size:38px;line-height:1.35;color:#d5e0e1;width:650px}
+.d b{color:#fff;font-weight:700}
+.a{font:400 28px "JetBrains Mono",monospace;color:#9db4b7;margin-top:26px}
+h1{font-weight:900;font-size:92px;line-height:1.04;letter-spacing:-.035em;width:760px}
+h1 em{font-style:normal;white-space:nowrap;color:#c8f13c}
+#sig{position:absolute;left:120px;top:1196px;font-size:30px;color:#9db4b7}
+.old{color:#6f8c90;font-size:120px;position:relative;display:inline-block;margin-right:28px}
+.strike{display:block;position:absolute;left:-4%;top:52%;width:108%;height:12px;background:#ff7a59;transform-origin:0 50%}
+.ln{position:relative;display:inline-block}
+#pat{font-weight:900;font-size:98px;letter-spacing:-.04em;line-height:1.08;position:relative;display:inline-block;margin:24px 0 34px}
+#cta{display:inline-block;margin-top:44px;background:#c8f13c;color:#072a2f;font-weight:700;font-size:36px;padding:22px 36px;border-radius:60px}
+</style></head><body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="24" data-width="1080" data-height="1920">
+<div id="eyebrow" class="clip eyebrow" data-start="0" data-duration="24" data-track-index="0">LEY 2646 DE 2026</div>
+<div id="track" class="clip" data-start="0" data-duration="24" data-track-index="1"></div>
+<div id="barwrap" class="clip" data-start="0" data-duration="24" data-track-index="2"><div id="bar"></div></div>
+<div id="s0" class="clip sc" data-start="0" data-duration="2.8" data-track-index="3"><h1>Ley de Rescate Económico: <em>4 cambios</em> que debe conocer</h1></div>
+<div id="s1" class="clip sc" data-start="2.8" data-duration="4.4" data-track-index="3">
+<div class="k in">1. Renta de empresas</div><div class="big in"><span class="old">35%</span>40%</div>
+<div class="d in">En <b>2027 y 2028</b>, con renta líquida gravable desde <b>38.000 UVT</b> y tarifa general.</div><div class="a in">Art. 70</div></div>
+<div id="s2" class="clip sc" data-start="7.2" data-duration="4.2" data-track-index="3">
+<div class="k in">2. Personas naturales</div><div class="big in">9%</div>
+<div class="d in">Nuevo tramo de renta gravable: <b>más de 720 y hasta 1.090 UVT</b>. Antes: 0%.</div><div class="a in">Art. 48 · excepto Fuerza Pública</div></div>
+<div id="s3" class="clip sc" data-start="11.4" data-duration="3.8" data-track-index="3">
+<div class="k in">3. Se deroga</div><div class="in"><div id="pat"><span class="ln">Impuesto al<i class="strike"></i></span><br/><span class="ln">patrimonio<i class="strike"></i></span></div></div>
+<div class="d in">Lo causado <b>antes del 1 de enero de 2027</b> se sigue debiendo.</div><div class="a in">Art. 166, num. 9</div></div>
+<div id="s4" class="clip sc" data-start="15.2" data-duration="6.4" data-track-index="3">
+<div class="k in">4. Sanciones con la DIAN</div><div class="big in">−95%</div>
+<div class="d in">Si estaba en mora al 30-sep-2026 y paga <b>todo el impuesto</b> e intereses al 5% anual, hasta el <b>30-jun-2027</b>.</div><div class="a in">Art. 146 · rige sanción mínima</div></div>
+<div id="s5" class="clip sc" data-start="21.6" data-duration="2.4" data-track-index="3"><h1>¿Cuál le <em>afecta</em> a usted?</h1><div id="cta">Guarde y comparta</div></div>
+<div id="sig" class="clip" data-start="0" data-duration="24" data-track-index="4">Alfredo De Arco · Contador Público</div>
+</div>
+<script>
+window.__timelines=window.__timelines||{};
+const tl=gsap.timeline({paused:true});
+tl.fromTo("#bar",{scaleX:0},{scaleX:1,duration:24,ease:"none"},0);
+[["#s1",2.8],["#s2",7.2],["#s3",11.4],["#s4",15.2]].forEach(([s,t])=>tl.fromTo(s+" .in",{opacity:0,y:36},{opacity:1,y:0,duration:.35,stagger:.09,ease:"power3.out"},t));
+tl.fromTo("#pat .strike",{scaleX:0},{scaleX:1,duration:.3,stagger:.15,ease:"power3.inOut"},11.95);
+tl.fromTo("#s5 h1",{opacity:0,y:36},{opacity:1,y:0,duration:.3,ease:"power3.out"},21.6);
+tl.fromTo("#cta",{opacity:0,scale:.85},{opacity:1,scale:1,duration:.3,ease:"back.out(1.6)"},21.7);
+window.__timelines["main"]=tl;
+</script></body></html>
