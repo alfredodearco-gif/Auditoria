@@ -206,6 +206,8 @@ def iniciar_servidor():
     s = socket.socket()
     if sys.platform == "win32":
         s.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+    else:
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     try:
         s.bind(("127.0.0.1", PUERTO))
     except OSError:

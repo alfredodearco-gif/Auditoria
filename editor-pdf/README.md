@@ -2,7 +2,15 @@
 
 Editor de PDF para uso personal. Funciona en el navegador, pero el programa y los archivos permanecen en su equipo: el servidor solo escucha en `127.0.0.1` y no envía documentos a internet.
 
-## Instalar y abrir
+## Aplicación de Windows
+
+`EditorPDF-Instalador.exe` instala el programa solo para su usuario, sin permisos de administrador y sin necesidad de Python. GitHub lo construye con cada cambio de esta carpeta: pestaña **Actions → Editor PDF para Windows →** última ejecución **→ Artifacts**. Hay que iniciar sesión en GitHub para descargarlo.
+
+El instalador no tiene firma de código, así que Windows puede mostrar un aviso: **Más información → Ejecutar de todas formas**. Para actualizar, ejecute el instalador nuevo encima del anterior. Imprimir abre el documento en el navegador predeterminado.
+
+Si el programa no inicia, el detalle queda en `%LOCALAPPDATA%\EditorPDF\error.txt`.
+
+## Usarlo en el navegador, sin instalador
 
 1. Instale [Python 3.10 o superior](https://www.python.org/downloads/).
 2. En Windows, haga doble clic en `iniciar.bat`. En macOS o Linux, ejecute `./iniciar.sh`.
@@ -40,7 +48,7 @@ Dos programas opcionales habilitan funciones adicionales:
 
 ## Desarrollo
 
-`motor.py` contiene las operaciones sobre el PDF, `conversion.py` la exportación, el cifrado y las firmas, `app.py` el servidor y `static/` la interfaz. Pruebas:
+`motor.py` contiene las operaciones sobre el PDF, `conversion.py` la exportación, el cifrado y las firmas, `app.py` el servidor, `escritorio.py` la ventana de Windows, `windows/` el empaquetado y `static/` la interfaz. Pruebas:
 
 ```sh
 .venv/bin/python -m pip install pytest httpx
