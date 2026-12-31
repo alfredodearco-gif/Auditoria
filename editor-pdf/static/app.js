@@ -101,14 +101,19 @@ function elegir(acepta = "", multiple = false) {
   });
 }
 
-function bajar(blob, nombre) {
+async function bajar(blob, nombre) {
+  if (E.capacidades.escritorio) {
+    const r = await (await pedir("escritorio/exportado", { nombre, archivo: await leer(blob) })).json();
+    if (r.mensaje) aviso(r.mensaje);
+    return;
+  }
   const a = h("a", { href: URL.createObjectURL(blob), download: nombre });
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
 async function bajarRespuesta(r) {
   const m = /filename\*=UTF-8''([^;]+)/.exec(r.headers.get("content-disposition") || "");
-  bajar(await r.blob(), m ? decodeURIComponent(m[1]) : "archivo");
+  await bajar(await r.blob(), m ? decodeURIComponent(m[1]) : "archivo");
 }
 
 // ------------------------------------------------------------ diálogos
@@ -179,27 +184,43 @@ const mut = (nombre, args) => mutar(`doc/${E.act}/op/${nombre}`, args);
 
 // ------------------------------------------------------------ documentos
 async function abrirArchivo(f, manejador) {
-  const cuerpo = { nombre: f.name, archivo: await leer(f) };
+  const info = await abrirCon("abrir", { nombre: f.name, archivo: await leer(f) }, f.name);
+  if (info && manejador && /\.pdf$/i.test(f.name)) E.manejadores.set(info.id, manejador);
+}
+
+// Abre pidiendo la contraseña las veces que haga falta. Devuelve null si el usuario desiste.
+async function abrirCon(ruta, cuerpo, nombre) {
   for (;;) {
     try {
-      const info = await (await pedir("abrir", cuerpo)).json();
-      if (manejador && /\.pdf$/i.test(f.name)) E.manejadores.set(info.id, manejador);
+      const info = await (await pedir(ruta, cuerpo)).json();
       recibir(info, true);
       if (info.solo_lectura) aviso("El autor restringió la edición: se abre en modo de lectura.");
       if (info.aviso) aviso(info.aviso, true);
-      return;
+      return info;
     } catch (e) {
       if (!e.message.startsWith("CLAVE")) throw e;
       $("#ocupado").hidden = true;
       const v = await dialogo("Documento protegido", [{ id: "clave", etiqueta: "Contraseña", tipo: "clave" }],
-        { nota: (e.message === "CLAVE_MAL" ? "La contraseña no es correcta. " : "") + `Escriba la contraseña de ${f.name}.`, accion: "Abrir" });
-      if (!v) return;
+        { nota: (e.message === "CLAVE_MAL" ? "La contraseña no es correcta. " : "") + `Escriba la contraseña de ${nombre}.`, accion: "Abrir" });
+      if (!v) return null;
       cuerpo.clave = v.clave;
     }
   }
 }
 
+// Versión de escritorio: archivos elegidos en el diálogo de Windows o desde el Explorador.
+async function abrirPendientes(lista) {
+  for (const p of lista) {
+    try { if (!await abrirCon("escritorio/pendiente", { id: p.id }, p.nombre)) await pedir("escritorio/descartar", { id: p.id }); }
+    catch (e) { aviso(e.message, true); }
+  }
+}
+function novedades() {
+  trabajar(async () => abrirPendientes(await (await pedir("escritorio/pendientes")).json()), true);
+}
+
 async function abrir() {
+  if (E.capacidades.escritorio) return trabajar(async () => abrirPendientes(await (await pedir("escritorio/abrir", {})).json()));
   let entradas;
   if (window.showOpenFilePicker) {
     try { entradas = await Promise.all((await showOpenFilePicker({ multiple: true })).map(async m => [await m.getFile(), m])); }
@@ -210,6 +231,10 @@ async function abrir() {
 
 async function guardar(como) {
   const d = doc();
+  if (E.capacidades.escritorio) return trabajar(async () => {
+    const r = await (await pedir(`escritorio/guardar/${d.id}`, { como })).json();
+    if (r.info) { recibir(r.info); aviso(r.mensaje); }
+  });
   let m = como ? null : E.manejadores.get(d.id);
   if (window.showSaveFilePicker && !m) {
     try { m = await showSaveFilePicker({ suggestedName: d.nombre + ".pdf", types: [{ description: "PDF", accept: { "application/pdf": [".pdf"] } }] }); }
@@ -379,7 +404,7 @@ function capa(n) {
       onpointerdown: ev => ev.stopPropagation(),
       onclick: async () => {
         if (m === "enlace") { if (await dialogo("¿Quitar este enlace?", [], { nota: l.uri || "", accion: "Quitar" })) op("borrar_enlace", { pagina_n: n, area: l.bbox }); }
-        else if (l.uri) { if (/^(https?:|mailto:|tel:)/i.test(l.uri)) window.open(l.uri, "_blank", "noopener"); }
+        else if (l.uri) { if (/^(https?:|mailto:|tel:)/i.test(l.uri)) abrirEnlace(l.uri); }
         else if (l.destino >= 0) irA(l.destino);
       },
     })));
@@ -468,6 +493,7 @@ function editorTexto(n, o) {
   setTimeout(() => { t.focus(); addEventListener("pointerdown", fuera, true); });
 }
 
+const abrirEnlace = uri => E.capacidades.escritorio ? trabajar(() => pedir("escritorio/enlace", { uri })) : window.open(uri, "_blank", "noopener");
 const NOMBRE_NOTA = { Highlight: "Resaltado", Underline: "Subrayado", StrikeOut: "Tachado", Squiggly: "Subrayado ondulado", Text: "Nota", FreeText: "Cuadro de texto", Ink: "Dibujo", Line: "Línea", Square: "Rectángulo", Circle: "Elipse", Stamp: "Sello", Redact: "Marca de censura", Polygon: "Polígono", PolyLine: "Polilínea", FileAttachment: "Archivo adjunto" };
 const esMarca = t => ["Highlight", "Underline", "StrikeOut", "Squiggly", "Redact"].includes(t);
 function notaCapa(n, a) {
@@ -792,7 +818,7 @@ async function validarFirmas() {
     });
   });
 }
-const convertir = (formato, titulo, extra = [], nota) => formOp(titulo, [campoPaginas(), ...extra], { accion: "Convertir", nota }, async v => { await exportar({ ...v, formato }); aviso("Archivo generado."); });
+const convertir = (formato, titulo, extra = [], nota) => formOp(titulo, [campoPaginas(), ...extra], { accion: "Convertir", nota }, async v => { await exportar({ ...v, formato }); if (!E.capacidades.escritorio) aviso("Archivo generado."); });
 const PPP = { id: "ppp", etiqueta: "Resolución (ppp)", tipo: "numero", valor: 150, min: 36, max: 600 };
 const FUENTE_MARCA = [{ id: "texto", etiqueta: "Texto", valor: "BORRADOR" }, { id: "img", etiqueta: "O una imagen", tipo: "archivo", acepta: "image/*" }];
 
@@ -931,7 +957,7 @@ $("#i-combinar").onclick = combinar;
 $("#i-nuevo").onclick = () => trabajar(async () => recibir(await (await pedir("nuevo", {})).json(), true));
 $("#b-guardar").onclick = () => guardar(false);
 $("#b-como").onclick = () => guardar(true);
-$("#b-imprimir").onclick = () => window.open(`/api/doc/${E.act}/ver.pdf`, "_blank");
+$("#b-imprimir").onclick = () => E.capacidades.escritorio ? trabajar(() => pedir(`escritorio/imprimir/${E.act}`, {})) : window.open(`/api/doc/${E.act}/ver.pdf`, "_blank");
 const historial = s => trabajar(async () => recibir(await (await pedir(`doc/${E.act}/historial/${s}`, {})).json()));
 $("#b-deshacer").onclick = () => historial("deshacer");
 $("#b-rehacer").onclick = () => historial("rehacer");
@@ -972,14 +998,15 @@ addEventListener("drop", async ev => {
   document.body.classList.remove("arrastre");
   if (!ev.dataTransfer.files.length) return;
   ev.preventDefault();
-  const items = [...ev.dataTransfer.items].filter(i => i.kind === "file").map(i => [i.getAsFile(), i.getAsFileSystemHandle?.()]);
+  const items = [...ev.dataTransfer.items].filter(i => i.kind === "file").map(i => [i.getAsFile(), E.capacidades.escritorio ? null : i.getAsFileSystemHandle?.()]);
   await trabajar(async () => { for (const [f, m] of items) await abrirArchivo(f, m && await m); });
 });
-addEventListener("beforeunload", ev => { if (E.docs.some(d => d.sin_guardar)) ev.preventDefault(); });
+addEventListener("beforeunload", ev => { if (!E.capacidades.escritorio && E.docs.some(d => d.sin_guardar)) ev.preventDefault(); });
 
 trabajar(async () => {
   const s = await (await pedir("estado")).json();
   E.capacidades = s;
   E.docs = s.documentos;
   activar(E.docs.at(-1)?.id ?? null);
+  if (s.escritorio) novedades();
 });

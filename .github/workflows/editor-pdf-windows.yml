@@ -1,0 +1,73 @@
+name: Editor PDF para Windows
+
+on:
+  push:
+    paths: ["editor-pdf/**", ".github/workflows/editor-pdf-windows.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: editor-pdf-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  construir:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: editor-pdf
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: editor-pdf/requirements*.txt
+      - name: Instalar dependencias
+        run: python -m pip install -r requirements-escritorio.txt pytest httpx
+      - name: Probar el motor en Windows
+        run: |
+          python -m pytest -q tests --tb=short 2>&1 | Tee-Object pruebas.txt
+          if ($LASTEXITCODE) {
+            Select-String -Path pruebas.txt -Pattern '^(FAILED|ERROR|E  )' | Select-Object -First 9 | ForEach-Object { "::error::$($_.Line)" }
+            exit 1
+          }
+      - name: Empaquetar
+        run: python -m PyInstaller --noconfirm windows/EditorPDF.spec
+      - name: Comprobar el programa empaquetado
+        run: |
+          $p = Start-Process dist\EditorPDF\EditorPDF.exe -ArgumentList '--autoprueba','autoprueba.txt' -PassThru
+          if (-not $p.WaitForExit(240000)) { $p.Kill($true); "::error::La autoprueba no terminó" }
+          if (Test-Path autoprueba.txt) { Get-Content autoprueba.txt }
+          $malas = @(Select-String -Path autoprueba.txt -Pattern 'FALLA|INCOMPLETO' -Context 0,12)
+          $malas | Select-Object -First 9 | ForEach-Object { "::error::" + ("$_" -replace "`r?`n", '%0A') }
+          if ($malas -or -not (Select-String -Path autoprueba.txt -Pattern 'RESULTADO OK' -Quiet)) { exit 1 }
+      - name: Crear el instalador
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc "/DVersion=1.0.${{ github.run_number }}" windows\instalador.iss
+          if ($LASTEXITCODE) { exit 1 }
+      - name: Probar instalar y desinstalar
+        run: |
+          $d = "$env:LOCALAPPDATA\Programs\EditorPDF"
+          Start-Process dist\EditorPDF-Instalador.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait
+          if (-not (Test-Path "$d\EditorPDF.exe")) { "::error::El instalador no copió el programa"; exit 1 }
+          $mb = [math]::Round((Get-ChildItem $d -Recurse | Measure-Object Length -Sum).Sum / 1MB)
+          $ins = [math]::Round((Get-Item dist\EditorPDF-Instalador.exe).Length / 1MB)
+          "::notice::Instalador de $ins MB; programa instalado de $mb MB"
+          Start-Process "$d\unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES' -Wait
+          Start-Sleep 3
+          if (Test-Path "$d\EditorPDF.exe") { "::error::La desinstalación dejó el programa"; exit 1 }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EditorPDF-Instalador
+          path: editor-pdf/dist/EditorPDF-Instalador.exe
+          if-no-files-found: error
+          compression-level: 0
